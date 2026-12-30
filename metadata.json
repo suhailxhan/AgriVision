@@ -1,0 +1,6 @@
+{
+  "name": "AgriSage",
+  "description": "Pesticide Usage Advisory & Organic Farming Awareness System",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
