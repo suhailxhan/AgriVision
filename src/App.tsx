@@ -41,7 +41,8 @@ import {
   Shield,
   FileText,
   Mail,
-  Phone
+  Phone,
+  Image as ImageIcon
 } from 'lucide-react';
 
 // Types
@@ -500,6 +501,27 @@ export default function App() {
     }
   };
 
+  // Robust image fallback helper component
+  const SafeImage = ({ src, alt, className }: { src: string; alt: string; className: string }) => {
+    const [imgError, setImgError] = useState(false);
+    if (imgError) {
+      return (
+        <div className={`w-full h-full bg-gradient-to-br from-[#174B38] to-[#2F7D50] flex flex-col items-center justify-center text-white p-4 ${className}`}>
+          <Sprout className="w-10 h-10 text-[#A7D7A8] mb-2" />
+          <span className="text-xs font-bold text-center">AgriSage Verified Asset</span>
+        </div>
+      );
+    }
+    return (
+      <img
+        src={src}
+        alt={alt}
+        className={className}
+        onError={() => setImgError(true)}
+      />
+    );
+  };
+
   // Render header with 3D glassmorphic styling
   const renderHeader = () => (
     <header className="sticky top-0 z-40 bg-[#F7F7F0]/85 backdrop-blur-xl border-b border-[#E4EAE4]/80 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between transition-all shadow-sm">
@@ -507,7 +529,7 @@ export default function App() {
         {isLoggedIn && (
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="lg:hidden p-2 rounded-xl text-[#174B38] hover:bg-[#E4EAE4]/60 transition"
+            className="lg:hidden p-2.5 rounded-2xl text-[#174B38] hover:bg-[#E4EAE4]/60 transition shadow-sm active:scale-95"
             aria-label="Toggle sidebar"
           >
             <Menu className="w-5 h-5" />
@@ -540,7 +562,7 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 setCurrentView('advisory-new');
               }}
-              className="hidden sm:flex items-center gap-2 bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white px-4 py-2 rounded-xl font-semibold text-sm transition shadow-md hover:shadow-xl transform hover:-translate-y-0.5 duration-200"
+              className="hidden sm:flex items-center gap-2 bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition shadow-md hover:shadow-xl transform hover:-translate-y-0.5 active:scale-95 duration-200 cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-[#D7E8A2]" />
               <span>New Advisory</span>
@@ -562,7 +584,7 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 setCurrentView('landing');
               }}
-              className="text-sm font-semibold text-[#1D2B24] hover:text-[#2F7D50] px-3 py-2 transition"
+              className="text-sm font-semibold text-[#1D2B24] hover:text-[#2F7D50] px-3 py-2 transition cursor-pointer"
             >
               Explore
             </button>
@@ -574,7 +596,7 @@ export default function App() {
                 setCurrentView('dashboard');
                 showToast('Welcome to AgriSage Demo!');
               }}
-              className="bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-md hover:shadow-xl transform hover:-translate-y-0.5 duration-200"
+              className="bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition shadow-md hover:shadow-xl transform hover:-translate-y-0.5 active:scale-95 duration-200 cursor-pointer"
             >
               Sign In / Demo
             </button>
@@ -601,43 +623,67 @@ export default function App() {
     ];
 
     return (
-      <aside className={`fixed lg:sticky top-[69px] left-0 z-30 h-[calc(100vh-69px)] w-64 bg-white/90 backdrop-blur-md border-r border-[#E4EAE4] flex flex-col justify-between transition-all duration-300 ${sidebarOpen ? 'translate-x-0 shadow-2xl lg:shadow-none' : '-translate-x-full lg:translate-x-0 lg:w-20'}`}>
-        <div className="p-4 space-y-1.5 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentView === item.id || (item.id === 'advisory-new' && currentView === 'advisory-detail');
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                  setCurrentView(item.id as any);
-                }}
-                className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all group ${
-                  isActive 
-                    ? 'bg-gradient-to-r from-[#174B38] to-[#2F7D50] text-white shadow-lg shadow-[#174B38]/30 transform translate-x-1' 
-                    : 'text-[#1D2B24] hover:bg-[#F7F7F0] hover:text-[#2F7D50]'
-                }`}
-                title={item.label}
-              >
-                <Icon className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-125 ${isActive ? 'text-[#D7E8A2]' : 'text-[#66756B] group-hover:text-[#2F7D50]'}`} />
-                <span className={`truncate ${sidebarOpen ? 'block' : 'lg:hidden'}`}>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <>
+        {/* Mobile Backdrop Overlay */}
+        {sidebarOpen && (
+          <div 
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs z-30 lg:hidden"
+          />
+        )}
 
-        <div className="p-4 border-t border-[#E4EAE4] bg-[#F7F7F0]/60">
-          <button
-            onClick={handleLogout}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#B94343] hover:bg-[#B94343]/10 transition ${sidebarOpen ? '' : 'lg:justify-center'}`}
-            title="Sign out"
-          >
-            <LogOut className="w-5 h-5 shrink-0" />
-            <span className={`${sidebarOpen ? 'block' : 'lg:hidden'}`}>Sign Out</span>
-          </button>
-        </div>
-      </aside>
+        <aside className={`fixed lg:sticky top-[69px] left-0 z-40 h-[calc(100vh-69px)] w-64 shrink-0 bg-white/95 backdrop-blur-md border-r border-[#E4EAE4] flex flex-col justify-between transition-transform duration-300 ${sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0 lg:w-20'}`}>
+          <div className="p-4 space-y-1.5 overflow-y-auto">
+            <div className="lg:hidden flex items-center justify-between pb-3 mb-2 border-b border-[#E4EAE4]">
+              <span className="text-xs font-bold text-[#174B38] uppercase tracking-wider">Navigation Menu</span>
+              <button 
+                onClick={() => setSidebarOpen(false)}
+                className="p-1.5 rounded-xl text-[#66756B] hover:bg-[#E4EAE4] transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = currentView === item.id || (item.id === 'advisory-new' && currentView === 'advisory-detail');
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    setCurrentView(item.id as any);
+                    setSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all group cursor-pointer ${
+                    isActive 
+                      ? 'bg-gradient-to-r from-[#174B38] to-[#2F7D50] text-white shadow-lg shadow-[#174B38]/30 transform translate-x-1' 
+                      : 'text-[#1D2B24] hover:bg-[#F7F7F0] hover:text-[#2F7D50]'
+                  }`}
+                  title={item.label}
+                >
+                  <Icon className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-125 ${isActive ? 'text-[#D7E8A2]' : 'text-[#66756B] group-hover:text-[#2F7D50]'}`} />
+                  <span className={`truncate ${sidebarOpen ? 'block' : 'lg:hidden'}`}>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="p-4 border-t border-[#E4EAE4] bg-[#F7F7F0]/60">
+            <button
+              onClick={() => {
+                handleLogout();
+                setSidebarOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#B94343] hover:bg-[#B94343]/10 transition cursor-pointer ${sidebarOpen ? '' : 'lg:justify-center'}`}
+              title="Sign out"
+            >
+              <LogOut className="w-5 h-5 shrink-0" />
+              <span className={`${sidebarOpen ? 'block' : 'lg:hidden'}`}>Sign Out</span>
+            </button>
+          </div>
+        </aside>
+      </>
     );
   };
 
@@ -671,27 +717,27 @@ export default function App() {
         <div className="space-y-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-[#D7E8A2]">Platform</h4>
           <ul className="space-y-2 text-xs text-white/80">
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView(isLoggedIn ? 'dashboard' : 'landing'); }} className="hover:text-white transition">Home / Dashboard</button></li>
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('advisory-new'); }} className="hover:text-white transition">Crop & Pest Advisory</button></li>
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('pesticide-guide'); }} className="hover:text-white transition">Pesticide Safety Guide</button></li>
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('organic'); }} className="hover:text-white transition">Organic Farming Hub</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView(isLoggedIn ? 'dashboard' : 'landing'); }} className="hover:text-white transition cursor-pointer">Home / Dashboard</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('advisory-new'); }} className="hover:text-white transition cursor-pointer">Crop & Pest Advisory</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('pesticide-guide'); }} className="hover:text-white transition cursor-pointer">Pesticide Safety Guide</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('organic'); }} className="hover:text-white transition cursor-pointer">Organic Farming Hub</button></li>
           </ul>
         </div>
 
         <div className="space-y-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-[#D7E8A2]">Resources & Legal</h4>
           <ul className="space-y-2 text-xs text-white/80">
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('knowledge'); }} className="hover:text-white transition">Knowledge Articles</button></li>
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('about'); }} className="hover:text-white transition">About AgriSage</button></li>
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('privacy'); }} className="hover:text-white transition">Privacy Policy</button></li>
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('terms'); }} className="hover:text-white transition">Terms of Service</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('knowledge'); }} className="hover:text-white transition cursor-pointer">Knowledge Articles</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('about'); }} className="hover:text-white transition cursor-pointer">About AgriSage</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('privacy'); }} className="hover:text-white transition cursor-pointer">Privacy Policy</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('terms'); }} className="hover:text-white transition cursor-pointer">Terms of Service</button></li>
           </ul>
         </div>
 
         <div className="space-y-3">
           <h4 className="text-xs font-bold uppercase tracking-wider text-[#D7E8A2]">Support & Safety</h4>
           <ul className="space-y-2 text-xs text-white/80">
-            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('contact'); }} className="hover:text-white transition">Contact Agricultural Extension</button></li>
+            <li><button onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('contact'); }} className="hover:text-white transition cursor-pointer">Contact Agricultural Extension</button></li>
             <li><span className="text-white/60">Emergency: Check local label & authorities</span></li>
           </ul>
         </div>
@@ -731,7 +777,7 @@ export default function App() {
                 localStorage.setItem('agrisage_logged_in', 'true');
                 setCurrentView('dashboard');
               }}
-              className="bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white px-8 py-4 rounded-2xl font-bold shadow-xl shadow-[#2F7D50]/30 transition transform hover:-translate-y-1 hover:scale-105 duration-300 flex items-center gap-2 text-base"
+              className="bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white px-8 py-4 rounded-2xl font-bold shadow-xl shadow-[#2F7D50]/30 transition transform hover:-translate-y-1 hover:scale-105 duration-300 flex items-center gap-2 text-base cursor-pointer"
             >
               <span>Get Started</span>
               <ChevronRight className="w-5 h-5 text-[#D7E8A2]" />
@@ -741,7 +787,7 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 setCurrentView('organic');
               }}
-              className="bg-white/90 backdrop-blur-md hover:bg-white text-[#174B38] border border-[#E4EAE4] px-7 py-4 rounded-2xl font-bold transition shadow-lg shadow-black/5 hover:shadow-xl transform hover:-translate-y-1 duration-300 flex items-center gap-2 text-base"
+              className="bg-white/90 backdrop-blur-md hover:bg-white text-[#174B38] border border-[#E4EAE4] px-7 py-4 rounded-2xl font-bold transition shadow-lg shadow-black/5 hover:shadow-xl transform hover:-translate-y-1 duration-300 flex items-center gap-2 text-base cursor-pointer"
             >
               <Leaf className="w-5 h-5 text-[#2F7D50]" />
               <span>Explore Organic Practices</span>
@@ -763,7 +809,7 @@ export default function App() {
           <div className="absolute -inset-4 bg-gradient-to-r from-[#2F7D50] to-[#A7D7A8] rounded-[2.5rem] blur-2xl opacity-30 animate-pulse-glow"></div>
           <div className="relative card-3d bg-white/90 backdrop-blur-xl p-6 lg:p-8 rounded-[2.5rem] border border-[#E4EAE4] shadow-2xl space-y-6">
             <div className="relative h-48 rounded-2xl overflow-hidden shadow-inner">
-              <img 
+              <SafeImage 
                 src="https://images.unsplash.com/photo-1592417817098-8f3d69204b56?auto=format&fit=crop&q=80&w=800" 
                 alt="Smart Farming"
                 className="w-full h-full object-cover transform hover:scale-110 transition duration-700" 
@@ -798,7 +844,7 @@ export default function App() {
                 localStorage.setItem('agrisage_logged_in', 'true');
                 setCurrentView('advisory-new');
               }}
-              className="w-full py-4 bg-gradient-to-r from-[#174B38] to-[#2F7D50] hover:from-[#2F7D50] hover:to-[#174B38] text-white rounded-2xl text-sm font-bold transition text-center shadow-lg transform hover:-translate-y-0.5"
+              className="w-full py-4 bg-gradient-to-r from-[#174B38] to-[#2F7D50] hover:from-[#2F7D50] hover:to-[#174B38] text-white rounded-2xl text-sm font-bold transition text-center shadow-lg transform hover:-translate-y-0.5 cursor-pointer"
             >
               Try Advisory Tool Now
             </button>
@@ -878,14 +924,14 @@ export default function App() {
           <div className="flex flex-wrap gap-3 pt-2">
             <button
               onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('advisory-new'); }}
-              className="bg-white hover:bg-[#F7F7F0] text-[#174B38] px-7 py-3.5 rounded-2xl font-bold text-sm transition shadow-xl transform hover:-translate-y-1 hover:scale-105 duration-300 flex items-center gap-2"
+              className="bg-white hover:bg-[#F7F7F0] text-[#174B38] px-7 py-3.5 rounded-2xl font-bold text-sm transition shadow-xl transform hover:-translate-y-1 hover:scale-105 duration-300 flex items-center gap-2 cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-[#2F7D50]" />
               <span>Create New Advisory</span>
             </button>
             <button
               onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('organic'); }}
-              className="bg-white/15 backdrop-blur-md hover:bg-white/25 text-white border border-white/20 px-7 py-3.5 rounded-2xl font-bold text-sm transition shadow-md hover:shadow-xl transform hover:-translate-y-1 duration-300 flex items-center gap-2"
+              className="bg-white/15 backdrop-blur-md hover:bg-white/25 text-white border border-white/20 px-7 py-3.5 rounded-2xl font-bold text-sm transition shadow-md hover:shadow-xl transform hover:-translate-y-1 duration-300 flex items-center gap-2 cursor-pointer"
             >
               <Leaf className="w-4 h-4 text-[#D7E8A2]" />
               <span>Explore Organic Methods</span>
@@ -940,7 +986,7 @@ export default function App() {
             <h2 className="text-xl font-bold text-[#174B38]">Recent Advisory Reports</h2>
             <button
               onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('history'); }}
-              className="text-xs font-extrabold text-[#2F7D50] hover:underline flex items-center gap-1"
+              className="text-xs font-extrabold text-[#2F7D50] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>View All</span>
               <ChevronRight className="w-4 h-4" />
@@ -985,7 +1031,7 @@ export default function App() {
                 <p className="text-xs text-[#66756B]">Submit your first crop issue to receive AI-powered guidance.</p>
                 <button
                   onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('advisory-new'); }}
-                  className="bg-gradient-to-r from-[#2F7D50] to-[#174B38] text-white px-6 py-3 rounded-2xl text-xs font-bold shadow-lg"
+                  className="bg-gradient-to-r from-[#2F7D50] to-[#174B38] text-white px-6 py-3 rounded-2xl text-xs font-bold shadow-lg cursor-pointer"
                 >
                   Create Advisory
                 </button>
@@ -1000,7 +1046,7 @@ export default function App() {
             <h2 className="text-xl font-bold text-[#174B38]">Organic Farming Focus</h2>
             <button
               onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('organic'); }}
-              className="text-xs font-extrabold text-[#2F7D50] hover:underline flex items-center gap-1"
+              className="text-xs font-extrabold text-[#2F7D50] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>Explore All</span>
               <ChevronRight className="w-4 h-4" />
@@ -1019,7 +1065,7 @@ export default function App() {
                 className="card-3d bg-white/90 backdrop-blur-xl p-6 rounded-3xl border border-[#E4EAE4] shadow-xl hover:border-[#2F7D50] transition cursor-pointer space-y-3 group"
               >
                 <div className="relative h-36 rounded-2xl overflow-hidden shadow-inner mb-3">
-                  <img src={prac.imageUrl} alt={prac.title} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
+                  <SafeImage src={prac.imageUrl} alt={prac.title} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
                   <div className="absolute top-3 left-3">
                     <span className="px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#174B38] text-[11px] font-extrabold shadow-md">
                       {prac.category}
@@ -1051,7 +1097,7 @@ export default function App() {
             <select
               value={formCrop}
               onChange={(e) => setFormCrop(e.target.value)}
-              className="w-full px-4 py-4 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] focus:outline-none focus:border-[#2F7D50] shadow-inner"
+              className="w-full px-4 py-4 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] focus:outline-none focus:border-[#2F7D50] shadow-inner cursor-pointer"
             >
               {['Tomatoes', 'Wheat', 'Potatoes', 'Cabbage', 'Corn', 'Citrus', 'Peppers', 'Rice', 'Soybean', 'Cotton'].map(c => (
                 <option key={c} value={c}>{c}</option>
@@ -1064,7 +1110,7 @@ export default function App() {
             <select
               value={formStage}
               onChange={(e) => setFormStage(e.target.value)}
-              className="w-full px-4 py-4 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] focus:outline-none focus:border-[#2F7D50] shadow-inner"
+              className="w-full px-4 py-4 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] focus:outline-none focus:border-[#2F7D50] shadow-inner cursor-pointer"
             >
               {['Seedling', 'Vegetative Growth', 'Flowering', 'Fruiting', 'Pre-Harvest', 'Post-Harvest'].map(s => (
                 <option key={s} value={s}>{s}</option>
@@ -1118,7 +1164,7 @@ export default function App() {
         <button
           type="submit"
           disabled={isAnalyzing}
-          className="w-full py-4.5 bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white font-black rounded-2xl shadow-xl transition flex items-center justify-center gap-2 text-base disabled:opacity-50 transform hover:-translate-y-0.5"
+          className="w-full py-4.5 bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white font-black rounded-2xl shadow-xl transition flex items-center justify-center gap-2 text-base disabled:opacity-50 transform hover:-translate-y-0.5 cursor-pointer"
         >
           {isAnalyzing ? (
             <>
@@ -1146,7 +1192,7 @@ export default function App() {
         <div className="flex items-center justify-between">
           <button
             onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('dashboard'); }}
-            className="text-xs font-bold text-[#2F7D50] hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#2F7D50] hover:underline flex items-center gap-1 cursor-pointer"
           >
             ← Back to Dashboard
           </button>
@@ -1303,7 +1349,7 @@ export default function App() {
             <div key={pest.id} className="card-3d bg-white/90 backdrop-blur-xl p-6 rounded-[3rem] border border-[#E4EAE4] shadow-2xl hover:border-[#2F7D50] transition flex flex-col justify-between group">
               <div className="space-y-4">
                 <div className="relative h-44 rounded-2xl overflow-hidden shadow-inner">
-                  <img src={pest.imageUrl} alt={pest.name} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
+                  <SafeImage src={pest.imageUrl} alt={pest.name} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-4">
                     <span className="text-white text-xs font-bold px-3 py-1 rounded-full bg-[#174B38]/90 backdrop-blur-md shadow-md">
                       {pest.verifiedStatus}
@@ -1363,13 +1409,13 @@ export default function App() {
         <div className="card-3d bg-white/90 backdrop-blur-xl p-8 sm:p-12 rounded-[3rem] border border-[#E4EAE4] shadow-2xl space-y-6">
           <button
             onClick={() => setSelectedOrganic(null)}
-            className="text-xs font-bold text-[#2F7D50] hover:underline"
+            className="text-xs font-bold text-[#2F7D50] hover:underline cursor-pointer"
           >
             ← Back to All Organic Practices
           </button>
 
           <div className="relative h-64 rounded-3xl overflow-hidden shadow-2xl">
-            <img src={selectedOrganic.imageUrl} alt={selectedOrganic.title} className="w-full h-full object-cover" />
+            <SafeImage src={selectedOrganic.imageUrl} alt={selectedOrganic.title} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-6">
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
@@ -1392,7 +1438,7 @@ export default function App() {
           <div className="pt-6 border-t border-[#E4EAE4] flex justify-between items-center">
             <button
               onClick={() => toggleBookmark(selectedOrganic.id)}
-              className="flex items-center gap-2 text-xs font-black text-[#2F7D50] hover:underline bg-[#2F7D50]/15 px-5 py-3 rounded-2xl transition shadow-sm"
+              className="flex items-center gap-2 text-xs font-black text-[#2F7D50] hover:underline bg-[#2F7D50]/15 px-5 py-3 rounded-2xl transition shadow-sm cursor-pointer"
             >
               <Bookmark className="w-4 h-4" />
               <span>{savedIds.includes(selectedOrganic.id) ? 'Saved in Library' : 'Save to Library'}</span>
@@ -1412,7 +1458,7 @@ export default function App() {
             >
               <div className="space-y-4">
                 <div className="relative h-44 rounded-2xl overflow-hidden shadow-inner">
-                  <img src={prac.imageUrl} alt={prac.title} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
+                  <SafeImage src={prac.imageUrl} alt={prac.title} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
                   <div className="absolute top-3 left-3">
                     <span className="px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#174B38] text-xs font-black shadow-md">
                       {prac.category}
@@ -1456,13 +1502,13 @@ export default function App() {
         <div className="card-3d bg-white/90 backdrop-blur-xl p-8 sm:p-12 rounded-[3rem] border border-[#E4EAE4] shadow-2xl space-y-6">
           <button
             onClick={() => setSelectedArticle(null)}
-            className="text-xs font-bold text-[#2F7D50] hover:underline"
+            className="text-xs font-bold text-[#2F7D50] hover:underline cursor-pointer"
           >
             ← Back to All Articles
           </button>
           
           <div className="relative h-64 rounded-3xl overflow-hidden shadow-2xl">
-            <img src={selectedArticle.imageUrl} alt={selectedArticle.title} className="w-full h-full object-cover" />
+            <SafeImage src={selectedArticle.imageUrl} alt={selectedArticle.title} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-6">
               <div className="space-y-2">
                 <span className="px-3.5 py-1 rounded-full bg-white text-[#174B38] text-xs font-black shadow-lg">
@@ -1488,7 +1534,7 @@ export default function App() {
           <div className="pt-6 border-t border-[#E4EAE4] flex justify-between items-center">
             <button
               onClick={() => toggleBookmark(selectedArticle.id)}
-              className="flex items-center gap-2 text-xs font-black text-[#2F7D50] hover:underline bg-[#2F7D50]/15 px-5 py-3 rounded-2xl transition shadow-sm"
+              className="flex items-center gap-2 text-xs font-black text-[#2F7D50] hover:underline bg-[#2F7D50]/15 px-5 py-3 rounded-2xl transition shadow-sm cursor-pointer"
             >
               <Bookmark className="w-4 h-4" />
               <span>{savedIds.includes(selectedArticle.id) ? 'Saved in Library' : 'Save to Library'}</span>
@@ -1508,7 +1554,7 @@ export default function App() {
             >
               <div className="space-y-4">
                 <div className="relative h-44 rounded-2xl overflow-hidden shadow-inner">
-                  <img src={art.imageUrl} alt={art.title} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
+                  <SafeImage src={art.imageUrl} alt={art.title} className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
                   <div className="absolute top-3 left-3">
                     <span className="px-3.5 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#174B38] text-xs font-black shadow-md">
                       {art.category}
@@ -1572,7 +1618,7 @@ export default function App() {
             <select
               value={farmProfile.soilType}
               onChange={(e) => setFarmProfile({ ...farmProfile, soilType: e.target.value })}
-              className="w-full px-4 py-4 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] focus:outline-none focus:border-[#2F7D50] shadow-inner"
+              className="w-full px-4 py-4 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] focus:outline-none focus:border-[#2F7D50] shadow-inner cursor-pointer"
             >
               {['Loamy Silt', 'Sandy Loam', 'Clay Loam', 'Alluvial', 'Black Soil', 'Red Laterite'].map(s => (
                 <option key={s} value={s}>{s}</option>
@@ -1597,7 +1643,7 @@ export default function App() {
             <select
               value={farmProfile.sizeUnit}
               onChange={(e) => setFarmProfile({ ...farmProfile, sizeUnit: e.target.value as any })}
-              className="w-full px-4 py-4 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] focus:outline-none focus:border-[#2F7D50] shadow-inner"
+              className="w-full px-4 py-4 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] focus:outline-none focus:border-[#2F7D50] shadow-inner cursor-pointer"
             >
               <option value="acres">Acres</option>
               <option value="hectares">Hectares</option>
@@ -1617,7 +1663,7 @@ export default function App() {
 
         <button
           type="submit"
-          className="w-full py-4.5 bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white font-black rounded-2xl shadow-xl transition flex items-center justify-center gap-2 text-base"
+          className="w-full py-4.5 bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white font-black rounded-2xl shadow-xl transition flex items-center justify-center gap-2 text-base cursor-pointer"
         >
           <CheckCircle2 className="w-5 h-5 text-[#D7E8A2]" />
           <span>Save Farm Profile</span>
@@ -1671,7 +1717,7 @@ export default function App() {
             <p className="text-base font-bold text-[#1D2B24]">No advisory history found</p>
             <button
               onClick={() => { window.scrollTo({top:0, behavior:'smooth'}); setCurrentView('advisory-new'); }}
-              className="bg-gradient-to-r from-[#2F7D50] to-[#174B38] text-white px-6 py-3 rounded-2xl text-xs font-bold shadow-xl"
+              className="bg-gradient-to-r from-[#2F7D50] to-[#174B38] text-white px-6 py-3 rounded-2xl text-xs font-bold shadow-xl cursor-pointer"
             >
               Create Advisory
             </button>
@@ -1778,7 +1824,7 @@ export default function App() {
             <h3 className="font-bold text-[#1D2B24] text-base">Preferred Language</h3>
             <p className="text-xs text-[#66756B] font-medium">Select your primary reading language.</p>
           </div>
-          <select className="px-4 py-2.5 rounded-xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] shadow-inner">
+          <select className="px-4 py-2.5 rounded-xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-semibold text-[#1D2B24] shadow-inner cursor-pointer">
             <option>English</option>
             <option>Español (Coming soon)</option>
             <option>Français (Coming soon)</option>
@@ -1798,7 +1844,7 @@ export default function App() {
               setCurrentView('landing');
               setIsLoggedIn(false);
             }}
-            className="px-4 py-2.5 rounded-xl bg-[#B94343]/15 text-[#B94343] text-xs font-black hover:bg-[#B94343]/25 transition shadow-sm"
+            className="px-4 py-2.5 rounded-xl bg-[#B94343]/15 text-[#B94343] text-xs font-black hover:bg-[#B94343]/25 transition shadow-sm cursor-pointer"
           >
             Clear Data
           </button>
@@ -1934,7 +1980,7 @@ export default function App() {
             <label className="text-xs font-black text-[#1D2B24]">Message / Question</label>
             <textarea rows={4} placeholder="Describe your technical inquiry or feedback..." className="w-full px-4 py-3.5 rounded-2xl border border-[#E4EAE4] bg-[#F7F7F0] text-sm font-medium shadow-inner" required />
           </div>
-          <button type="submit" className="w-full py-4 bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white font-black rounded-2xl shadow-xl transition">
+          <button type="submit" className="w-full py-4 bg-gradient-to-r from-[#2F7D50] to-[#174B38] hover:from-[#174B38] hover:to-[#2F7D50] text-white font-black rounded-2xl shadow-xl transition cursor-pointer">
             Submit Inquiry
           </button>
         </form>
@@ -1944,11 +1990,25 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F7F7F0] text-[#1D2B24] font-sans antialiased selection:bg-[#2F7D50] selection:text-white flex flex-col justify-between relative overflow-x-hidden">
-      {/* 3D Scrollable Background Gradient Orbs */}
+      {/* 3D Scrollable Background Gradient Orbs & Floating Leaf Effect */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] w-[55vw] h-[55vw] rounded-full bg-gradient-to-br from-[#A7D7A8]/35 to-[#2F7D50]/20 blur-[120px] animate-float-1"></div>
         <div className="absolute top-[35%] right-[-15%] w-[60vw] h-[60vw] rounded-full bg-gradient-to-br from-[#D7E8A2]/30 to-[#174B38]/15 blur-[140px] animate-float-2"></div>
         <div className="absolute bottom-[-10%] left-[20%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-tr from-[#2F7D50]/20 to-[#A7D7A8]/30 blur-[130px] animate-pulse-glow"></div>
+
+        {/* Drifting 3D Leaf Particles */}
+        <div className="absolute top-10 left-[10%] text-[#2F7D50]/25 animate-drift-1">
+          <Leaf className="w-12 h-12 transform rotate-45" />
+        </div>
+        <div className="absolute top-20 right-[15%] text-[#A7D7A8]/30 animate-drift-2">
+          <Sprout className="w-10 h-10 transform -rotate-12" />
+        </div>
+        <div className="absolute top-[50%] left-[5%] text-[#2F7D50]/20 animate-drift-2" style={{ animationDelay: '3s' }}>
+          <Leaf className="w-14 h-14 transform -rotate-45" />
+        </div>
+        <div className="absolute top-[70%] right-[10%] text-[#2F7D50]/25 animate-drift-1" style={{ animationDelay: '5s' }}>
+          <Sprout className="w-12 h-12 transform rotate-12" />
+        </div>
       </div>
 
       <div className="relative z-10 flex flex-col min-h-screen justify-between">
