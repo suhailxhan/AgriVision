@@ -1,0 +1,275 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core identity and validation primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isBoundedStringList(arr, maxSize) {
+      return arr is list && arr.size() <= maxSize && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // Entity validation blueprints (no resource/diff checks inside)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isNonEmptyString(data.displayName, 100)
+        && isNonEmptyString(data.email, 200)
+        && data.role in ['farmer', 'agronomist', 'organic_grower']
+        && data.demoSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFarmProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'region', 'size', 'sizeUnit', 'soilType', 'language', 'notificationsEnabled', 'crops', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'region', 'size', 'sizeUnit', 'soilType', 'language', 'notificationsEnabled', 'crops', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isNonEmptyString(data.name, 120)
+        && isNonEmptyString(data.region, 120)
+        && isNonEmptyString(data.size, 32)
+        && data.sizeUnit in ['acres', 'hectares']
+        && isNonEmptyString(data.soilType, 80)
+        && isNonEmptyString(data.language, 40)
+        && data.notificationsEnabled is bool
+        && isBoundedStringList(data.crops, 20)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdvisory(data) {
+      return data.keys().hasAll(['ownerId', 'crop', 'symptoms', 'summary', 'possibleCauses', 'nonChemicalSteps', 'safetyReminder', 'sourceMetadata', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'crop', 'stage', 'symptoms', 'region', 'notes', 'summary', 'possibleCauses', 'nonChemicalSteps', 'pesticideSummary', 'safetyReminder', 'sourceMetadata', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isNonEmptyString(data.crop, 80)
+        && isOptionalString(data, 'stage', 80)
+        && data.symptoms is string && data.symptoms.size() >= 3 && data.symptoms.size() <= 1500
+        && isOptionalString(data, 'region', 120)
+        && isOptionalString(data, 'notes', 1000)
+        && isNonEmptyString(data.summary, 1000)
+        && isBoundedStringList(data.possibleCauses, 10)
+        && isBoundedStringList(data.nonChemicalSteps, 10)
+        && isOptionalString(data, 'pesticideSummary', 2000)
+        && isNonEmptyString(data.safetyReminder, 600)
+        && isNonEmptyString(data.sourceMetadata, 300)
+        && data.status in ['open', 'reviewed', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedItem(data, userId) {
+      return data.keys().hasAll(['ownerId', 'itemType', 'itemId', 'title', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'itemType', 'itemId', 'title', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.itemType in ['organic', 'article', 'pesticide', 'advisory']
+        && isValidId(data.itemId)
+        && isNonEmptyString(data.title, 200)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLearningProgress(data, userId) {
+      return data.keys().hasAll(['ownerId', 'itemType', 'itemId', 'completedAt'])
+        && data.keys().hasOnly(['ownerId', 'itemType', 'itemId', 'completedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.itemType in ['organic', 'article']
+        && isValidId(data.itemId)
+        && data.completedAt is timestamp;
+    }
+
+    function isValidFeedbackReport(data) {
+      return data.keys().hasAll(['ownerId', 'targetType', 'targetId', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'targetType', 'targetId', 'message', 'status', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.targetType in ['advisory', 'pesticide', 'organic', 'article', 'general']
+        && isValidId(data.targetId)
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 1000
+        && data.status in ['submitted', 'reviewed', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    // Admins collection (managed out-of-band; clients cannot self-promote)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Users collection (PII strictly isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'demoSeeded', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Master-gate subcollection: farm profile
+      match /farm/{farmDocId} {
+        allow get: if isValidId(userId) && isValidId(farmDocId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId)
+          && isValidId(farmDocId)
+          && isOwner(userId)
+          && isValidFarmProfile(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(farmDocId)
+          && isValidFarmProfile(incoming(), userId)
+          && (isOwner(userId) || isAdmin())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'region', 'size', 'sizeUnit', 'soilType', 'language', 'notificationsEnabled', 'crops', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(farmDocId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Master-gate subcollection: saved bookmarks
+      match /savedItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidSavedItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Master-gate subcollection: learning progress
+      match /progress/{progressId} {
+        allow get: if isValidId(userId) && isValidId(progressId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId)
+          && isValidId(progressId)
+          && isOwner(userId)
+          && isValidLearningProgress(incoming(), userId)
+          && incoming().completedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(progressId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Advisories (strictly owner-scoped, terminal-state locked once archived)
+    match /advisories/{advisoryId} {
+      allow get: if isValidId(advisoryId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(advisoryId)
+        && isVerified()
+        && isValidAdvisory(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(advisoryId)
+        && isValidAdvisory(incoming())
+        && isVerified()
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'archived'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(advisoryId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Feedback reports (verified create, owner/admin read, terminal-state locked once resolved)
+    match /feedbackReports/{reportId} {
+      allow get: if isValidId(reportId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(reportId)
+        && isVerified()
+        && isValidFeedbackReport(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'submitted'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reportId)
+        && isValidFeedbackReport(incoming())
+        && isAdmin()
+        && existing().status != 'resolved'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // Public read-only agricultural reference catalogs
+    match /pesticides/{pesticideId} {
+      allow get: if isValidId(pesticideId);
+      allow list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /organicPractices/{practiceId} {
+      allow get: if isValidId(practiceId);
+      allow list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId);
+      allow list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

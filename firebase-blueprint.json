@@ -1,0 +1,331 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated AgriSage user profile with PII isolated to owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["farmer", "agronomist", "organic_grower"]
+        },
+        "demoSeeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "FarmProfile": {
+      "title": "FarmProfile",
+      "description": "Private farm configuration owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "sizeUnit": {
+          "type": "string",
+          "enum": ["acres", "hectares"]
+        },
+        "soilType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "notificationsEnabled": {
+          "type": "boolean"
+        },
+        "crops": {
+          "type": "array",
+          "description": "Bounded list of up to 20 primary crop names."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "region", "size", "sizeUnit", "soilType", "language", "notificationsEnabled", "crops", "updatedAt"]
+    },
+    "AdvisoryRecord": {
+      "title": "AdvisoryRecord",
+      "description": "Owner-scoped crop & pest advisory report generated for a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "crop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "stage": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "symptoms": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1500
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "possibleCauses": {
+          "type": "array",
+          "description": "Bounded list of up to 10 possible causes."
+        },
+        "nonChemicalSteps": {
+          "type": "array",
+          "description": "Bounded list of up to 10 preventive steps."
+        },
+        "pesticideSummary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "safetyReminder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "sourceMetadata": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "reviewed", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "crop", "symptoms", "summary", "possibleCauses", "nonChemicalSteps", "safetyReminder", "sourceMetadata", "status", "createdAt", "updatedAt"]
+    },
+    "SavedItem": {
+      "title": "SavedItem",
+      "description": "User bookmark referencing a pesticide guide, organic practice, article, or advisory.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["organic", "article", "pesticide", "advisory"]
+        },
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "itemType", "itemId", "title", "createdAt"]
+    },
+    "LearningProgress": {
+      "title": "LearningProgress",
+      "description": "Completion record for an organic farming guide or knowledge hub article.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["organic", "article"]
+        },
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "itemType", "itemId", "completedAt"]
+    },
+    "FeedbackReport": {
+      "title": "FeedbackReport",
+      "description": "User report flagging inaccurate or unsafe advisory/pesticide guidance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["advisory", "pesticide", "organic", "article", "general"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "reviewed", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "targetType", "targetId", "message", "status", "createdAt"]
+    },
+    "CatalogEntry": {
+      "title": "CatalogEntry",
+      "description": "Public read-only agricultural reference entry (pesticide, organic practice, or article).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      },
+      "required": ["title", "category", "summary"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents (PII isolated to owner or admin)."
+    },
+    "/users/{userId}/farm/{farmDocId}": {
+      "schema": { "$ref": "#/entities/FarmProfile" },
+      "description": "Private farm profile settings for the authenticated user."
+    },
+    "/users/{userId}/savedItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SavedItem" },
+      "description": "Bookmarked items saved by the authenticated user."
+    },
+    "/users/{userId}/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/LearningProgress" },
+      "description": "Organic and article completion progress records."
+    },
+    "/advisories/{advisoryId}": {
+      "schema": { "$ref": "#/entities/AdvisoryRecord" },
+      "description": "Crop and pest advisory records strictly owned by ownerId."
+    },
+    "/feedbackReports/{reportId}": {
+      "schema": { "$ref": "#/entities/FeedbackReport" },
+      "description": "Safety and accuracy feedback reports submitted by verified users."
+    },
+    "/pesticides/{pesticideId}": {
+      "schema": { "$ref": "#/entities/CatalogEntry" },
+      "description": "Read-only verified pesticide reference guide catalog."
+    },
+    "/organicPractices/{practiceId}": {
+      "schema": { "$ref": "#/entities/CatalogEntry" },
+      "description": "Read-only organic farming practice catalog."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/CatalogEntry" },
+      "description": "Read-only knowledge hub article catalog."
+    }
+  }
+}
